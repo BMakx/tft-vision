@@ -1,0 +1,25 @@
+[project]
+name = "tft-vision"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "anthropic>=2.20.0",
+    "numpy>=2.5.5",
+    "onnxruntime>=1.32.0",
+    "opencv-python-headless>=5.1.0.95",
+    "pillow>=13.0.0",
+    "rapidocr>=3.10.1",
+]
+
+# Tylko do uczenia modelu: uv run --group train python train.py
+[dependency-groups]
+train = ["torch", "torchvision", "onnx", "onnxscript"]
+
+[[tool.uv.index]]
+name = "pytorch"
+url = "https://download.pytorch.org/whl/cu126"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch" }
+torchvision = { index = "pytorch" }

@@ -1,0 +1,7 @@
+screens/
+data/*
+!data/units.onnx
+!data/units.json
+.venv/
+__pycache__/
+dataset/
