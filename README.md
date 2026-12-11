@@ -1,29 +1,16 @@
 # tft-vision
 
-Doradca do Teamfight Tactics, który patrzy na ekran i podpowiada, co robić: co kupić, jaki item złożyć i w jaki comp iść. Projekt robiony dla zabawy, żeby sprawdzić, ile da się wyczytać z samego obrazu.
+I wanted to see how much of a TFT game you can read from the screen alone. Turns out quite a lot: shop, gold, traits, items, and which champions you have on the board. The app compares that with comps from [TFT Academy](https://tftacademy.com) and tells you what to buy and what to build.
 
-> [!CAUTION]
-> ## NIE UŻYWAJ TEGO W GRACH RANKINGOWYCH
-> Do not use this in ranked games.
->
-> To nauka i zabawa, a nie sposób na wbijanie rangi. Zasady Riotu nie pozwalają na programy, które podpowiadają na żywo na podstawie stanu gry, **także poza rankedami**, więc możesz dostać za to karę na koncie. Używasz na własną odpowiedzialność. Najbezpieczniej testować na zrzutach ekranu, bez odpalania gry.
+## ⚠️ DO NOT USE THIS IN RANKED
 
-![Aplikacja obok zrzutu z gry](docs/app.png)
+This is a hobby project, not a way to climb. Riot doesn't allow tools that give live advice based on your game state, in normals either, so you can get your account punished. If you just want to try it out, run it on screenshots.
 
-## Co potrafi
+![app next to the game](docs/app.png)
 
-- czyta etap, level, złoto, sklep, traity i itemy z ławki,
-- rozpoznaje bohaterów na planszy i ławce oraz to, co mają założone,
-- porównuje to z compami z [TFT Academy](https://tftacademy.com) i pokazuje, czego brakuje,
-- po wciśnięciu bocznego przycisku myszy proponuje 3 najlepiej pasujące compy,
-- działa offline, metę pobiera raz dziennie w tle,
-- ma opcjonalny czat z modelem Haiku, który widzi Twoją sytuację w grze.
+## Running it
 
-Niczego nie klika, nie czyta pamięci gry i w nią nie ingeruje. Robi tylko zrzut ekranu i go analizuje.
-
-## Uruchomienie
-
-Potrzebny jest Windows, [uv](https://docs.astral.sh/uv/), gra po angielsku i rozdzielczość 1920x1080.
+You need Windows, [uv](https://docs.astral.sh/uv/), the English client and a 1920x1080 screen. The app itself is in Polish.
 
 ```
 git clone https://github.com/BMakx/tft-vision
@@ -31,70 +18,40 @@ cd tft-vision
 uv run python app.py
 ```
 
-Za pierwszym razem program pobiera compy, ikony i dane setu, co trwa kilka minut. Potem internet nie jest potrzebny.
+The first start takes a few minutes because it downloads comps and icons. After that it works offline.
 
-Czat jest płatny i wymaga własnego klucza API w zmiennej `TFT_ANTHROPIC_API_KEY`. Bez niego reszta działa normalnie.
+Press a side mouse button and it picks the 3 comps that fit you best. There's also a chat with Claude Haiku, but you need your own API key for it (`TFT_ANTHROPIC_API_KEY`).
 
-## Jak to działa
+It only takes screenshots. It doesn't click anything or touch the game's memory.
 
-1. **HUD** (sklep, złoto, traity) czyta OCR, a ikony itemów są porównywane z oryginałami.
-2. **Bohaterowie** są szukani po zielonych paskach HP, a każdy wycinek rozpoznaje mała sieć ResNet18. Gdy nie jest pewna na co najmniej 70%, woli nic nie powiedzieć.
-3. **Porady** to zwykły kod, bez AI: ile bohaterów, traitów i itemów zgadza się z compem.
+## Champion recognition
 
-Sieć działa na procesorze, żeby nie zabierać karty graficznej grze.
+The HP bars give away where the champions are, then a small ResNet18 says who is who. If it's less than 70% sure, it says nothing.
 
-### Trening i tło
+At first it kept learning the arena instead of the champion. So I took screenshots of 64 empty arenas, cut the champions out of their background and trained on random floors:
 
-Na początku model mylił bohatera z areną, na której stał. Teraz każda postać jest wycinana z tła przez porównanie z pustą areną i w trakcie treningu trafia na losowe podłogi:
+![champions on different floors](docs/tlo.png)
 
-![Wycięci bohaterowie na nowych arenach](docs/tlo.png)
+On matches it had never seen, it now names 91% of the champions it knows (67% before), and all of those names were correct. That's 1187 crops from 7 matches, all mine, so don't expect exactly the same on your screen.
 
-Test na całych meczach, których model nie widział:
+It knows 49 of 94 champions for now. A new one gets mistaken for somebody else about 2% of the time.
 
-| | nazwani bohaterowie | z tego dobrze |
-|---|---|---|
-| stary sposób | 67% | 100% |
-| wycinanie z tła i 64 areny | **91%** | **100%** |
+## Dataset
 
-Liczone na 1187 wycinkach z 7 meczów. Reszta zostaje bez nazwy, zamiast dostać złą. Bohatera, którego sieć nigdy nie widziała, bierze za innego w ok. 2% przypadków.
+`baza/` has 2676 labeled 128x128 crops from set 19, one folder per champion. `_nikt` is empty floor, `unknown` is champions I don't have enough pictures of. There are no full screenshots or player names in there.
 
-## Baza wycinków
-
-W `baza/` leży 2676 podpisanych wycinków 128x128 z setu 19, po jednym folderze na bohatera:
-
-| Folder | Co w nim jest |
-|---|---|
-| `train` | do nauki, maska postaci jest w kanale alfa |
-| `val`, `test` | do sprawdzania |
-| `unknown` | bohaterowie, których mam za mało, żeby ich uczyć |
-| `_nikt` (w środku) | pusta podłoga, w tym z 64 różnych aren |
-
-To same wycinki, bez pełnych zrzutów ekranu i bez nicków graczy. Szare pola w rogu zasłaniają itemy.
-
-Trening na tej bazie:
+To train on it:
 
 ```
 uv run --group train python train.py
 ```
 
-## Własne zrzuty
+To use your own games, run `screenshot.py` while playing and label the shots in `label.py`. `train.py` will then use those instead.
 
-| Skrypt | Do czego |
-|---|---|
-| `screenshot.py` | robi zrzut co 20 sekund |
-| `arenas.py` | robi zrzut pustej areny po wciśnięciu K |
-| `label.py` | okno do podpisywania bohaterów, znanych podpowiada sam |
-| `test_vision.py` | sprawdza, czy wszystko dobrze czyta |
+## Not working yet
 
-Gdy w `screens/` są Twoje zrzuty, `train.py` uczy się na nich zamiast na `baza/`.
+- star levels and HP
+- other resolutions and languages
+- the other 45 champions
 
-## Czego jeszcze nie umie
-
-- rozpoznaje 49 z 94 bohaterów, reszty mam za mało na zrzutach
-- nie czyta gwiazdek ani HP,
-- gubi niektóre założone itemy, głównie te z grubszą ramką,
-- działa tylko w 1920x1080 i po angielsku.
-
----
-
-tft-vision nie jest powiązane z Riot Games ani przez nie wspierane. Teamfight Tactics i grafiki z gry należą do Riot Games.
+Not affiliated with Riot Games. TFT and its art belong to them.

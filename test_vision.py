@@ -33,6 +33,9 @@ def check_reader():
     assert tooltip["traits"]["Classical"] == 4 and not tooltip["traits_complete"], tooltip
     worn = {u["name"]: [game["items"][i]["name"] for i in u["items"]] for u in tooltip["units"] if u["items"]}
     assert worn == {"Elise": ["Sunfire Cape"], "Jhin": ["Infinity Edge", "Guinsoo's Rageblade", "Gambler's Blade"]}, worn
+    # Infinity Force to artefakt, który gra rysuje mniejszy od zwykłych itemów.
+    worn = [game["items"][i]["name"] for i in reader.worn_by(load_image("testdata/items.png"), (5, 6, 95, 106))]
+    assert worn == ["Giant Slayer", "Infinity Force", "Hextech Gunblade"], worn
     # Spisane z obrazu. None to bohater zasłonięty czarnym polem.
     names = [u["name"] for u in tooltip["units"]]
     board = ["Yunara", "Lux", "Annie", "Renata Glasc", "Elise", "Samira", None, "Jhin"]

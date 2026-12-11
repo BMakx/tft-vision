@@ -45,7 +45,8 @@ class Reader:
             if icon.std() < 8:
                 continue
             self.icons[path.stem] = cv2.resize(icon, (38, 38), interpolation=cv2.INTER_AREA)[5:33, 5:33]
-            self.worn_icons[path.stem] = cv2.resize(icon, (24, 24), interpolation=cv2.INTER_AREA)[2:22, 2:22]
+            # Artefakty i radianty mają w grze grubszą ramkę, więc ich obrazek jest mniejszy.
+            self.worn_icons[path.stem] = [cv2.resize(icon, (n, n), interpolation=cv2.INTER_AREA)[2:-2, 2:-2] for n in (24, 20)]
 
     def text(self, image, box):
         x1, y1, x2, y2 = box
@@ -115,8 +116,18 @@ class Reader:
     def worn_by(self, image, box):
         """Itemy bohatera z podanego boxa."""
         x, y, _, _ = box
-        slots = [image[y + 2 : y + 34, x + 2 + 26 * i : x + 32 + 26 * i] for i in range(3)]
-        return [item for slot in slots if (item := self.item(slot, self.worn_icons))]
+        return [item for i in range(3) if (item := self.worn(image, x + 16 + 26 * i, y + 17))]
+
+    def worn(self, image, x, y):
+        """Item o środku ikony w (x, y), z luzem 2 px. Szukanie po większym polu myliło itemy z tłem."""
+        scores = {}
+        for name, icons in self.worn_icons.items():
+            for icon in icons:
+                n = len(icon) // 2 + 2
+                score = cv2.matchTemplate(image[y - n : y + n, x - n : x + n], icon, cv2.TM_CCOEFF_NORMED).max()
+                scores[name] = max(score, scores.get(name, 0))
+        best = max(scores, key=scores.get)
+        return best if scores[best] > 0.71 else None
 
     def heroes(self, image, boxes):
         """Para (nazwa albo None, itemy) dla każdego boxa."""
