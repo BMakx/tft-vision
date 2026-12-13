@@ -32,13 +32,13 @@ At first it kept learning the arena instead of the champion. So I took screensho
 
 ![champions on different floors](docs/tlo.png)
 
-On matches it had never seen, it now names 91% of the champions it knows (67% before), and all of those names were correct. That's 1187 crops from 7 matches, all mine, so don't expect exactly the same on your screen.
+On matches it had never seen, it now names 90% of the champions it knows (67% with the first version), and all of those names were correct. That's 953 crops from 4 matches, all mine, so don't expect exactly the same on your screen.
 
-It knows 49 of 94 champions for now. A new one gets mistaken for somebody else about 2% of the time.
+It knows 59 champions for now, plus the Infernal Idol summon. One it doesn't know gets mistaken for somebody else about 1% of the time.
 
 ## Dataset
 
-`baza/` has 2676 labeled 128x128 crops from set 19, one folder per champion. `_nikt` is empty floor, `unknown` is champions I don't have enough pictures of. There are no full screenshots or player names in there.
+`baza/` has 3148 labeled 128x128 crops from set 19, one folder per champion. `_nikt` is empty floor, `unknown` is champions I don't have enough pictures of. There are no full screenshots or player names in there.
 
 To train on it:
 
@@ -52,6 +52,6 @@ To use your own games, run `screenshot.py` while playing and label the shots in 
 
 - star levels and HP
 - other resolutions and languages
-- the other 45 champions
+- the rest of the champions
 
 Not affiliated with Riot Games. TFT and its art belong to them.
